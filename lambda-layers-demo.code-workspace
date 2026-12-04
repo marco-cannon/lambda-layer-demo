@@ -1,0 +1,268 @@
+{
+  "folders": [
+    {
+      "name": "Demo setup",
+      "path": "."
+    },
+    {
+      "name": "Function: hello",
+      "path": "functions/hello"
+    },
+    {
+      "name": "Function: report",
+      "path": "functions/report"
+    },
+    {
+      "name": "Function: settings",
+      "path": "functions/settings"
+    },
+    {
+      "name": "Layer 1: common-utils",
+      "path": "layers/common-utils"
+    },
+    {
+      "name": "Layer 2: hotfix",
+      "path": "layers/hotfix"
+    },
+    {
+      "name": "Layer 3: config-cache-ext (extension)",
+      "path": "layers/config-cache-ext"
+    },
+    {
+      "name": "Layer 4: wrapper",
+      "path": "layers/wrapper"
+    },
+    {
+      "name": "Config store (mock Parameter Store)",
+      "path": "config-store"
+    },
+    {
+      "name": "Merged /opt per container (generated)",
+      "path": "merged-opt"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "functions": true,
+      "layers": true,
+      "merged-opt": true,
+      "docs": true,
+      "dist": true,
+      "server": false,
+      "config-store": true
+    },
+    "explorer.compactFolders": false,
+    "explorer.sortOrder": "default",
+    "editor.fontSize": 15,
+    "terminal.integrated.fontSize": 14,
+    "task.allowAutomaticTasks": "on",
+    "workbench.colorCustomizations": {
+      "titleBar.activeBackground": "#6e1313",
+      "titleBar.activeForeground": "#ffffff",
+      "titleBar.inactiveBackground": "#4d0d0d",
+      "titleBar.inactiveForeground": "#ffffff99",
+      "statusBar.background": "#DC2626",
+      "statusBar.foreground": "#ffffff",
+      "statusBar.noFolderBackground": "#6e1313",
+      "statusBar.debuggingBackground": "#e03c3c",
+      "statusBar.debuggingForeground": "#ffffff"
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Live demo server (auto-rebuild)",
+        "type": "shell",
+        "command": "node server/server.js --open",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "isBackground": true,
+        "problemMatcher": [],
+        "runOptions": {
+          "runOn": "folderOpen",
+          "instanceLimit": 1
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": true
+        }
+      },
+      {
+        "label": "1. Build and start (demo up)",
+        "type": "shell",
+        "command": "./demo.sh up",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "2. Export layer zips",
+        "type": "shell",
+        "command": "./demo.sh zips",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "3. Invoke hello",
+        "type": "shell",
+        "command": "./demo.sh hello",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "4. Invoke report",
+        "type": "shell",
+        "command": "./demo.sh report",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "5. Invoke hello-patched",
+        "type": "shell",
+        "command": "./demo.sh patched",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "6. Invoke hello-no-layer",
+        "type": "shell",
+        "command": "./demo.sh nolayer",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "7. List /opt in hello-patched",
+        "type": "shell",
+        "command": "./demo.sh opt",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "8. Export merged /opt to merged-opt/",
+        "type": "shell",
+        "command": "./demo.sh merged",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "9. Stop (demo down)",
+        "type": "shell",
+        "command": "./demo.sh down",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "Invoke settings (extension cache)",
+        "type": "shell",
+        "command": "./demo.sh settings",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "Config store call count",
+        "type": "shell",
+        "command": "./demo.sh store",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      },
+      {
+        "label": "Invoke hello-wrapped (wrapper script)",
+        "type": "shell",
+        "command": "./demo.sh wrapped",
+        "options": {
+          "cwd": "${workspaceFolder:Demo setup}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": true
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-azuretools.vscode-docker"
+    ]
+  }
+}

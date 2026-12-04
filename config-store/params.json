@@ -1,0 +1,5 @@
+{
+  "feature-flags": { "newCheckout": false, "darkMode": true },
+  "db-url": "postgres://app@db.internal:5432/orders",
+  "pizza": true
+}

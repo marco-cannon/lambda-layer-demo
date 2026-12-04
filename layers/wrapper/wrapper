@@ -1,0 +1,15 @@
+#!/bin/bash
+# Lambda exec wrapper: Lambda runs this INSTEAD of the runtime, passing the
+# runtime command as "$@". Change the environment or flags, then exec it.
+# Enable it with the env var AWS_LAMBDA_EXEC_WRAPPER=/opt/wrapper
+echo "[wrapper] runtime command: $*" >&2
+
+# TZ is reserved in Lambda (you can't set it in the function config),
+# but a wrapper can set it before the runtime starts.
+export TZ="Europe/Paris"
+
+# Add Node flags without touching function code
+export NODE_OPTIONS="${NODE_OPTIONS:-} --enable-source-maps"
+echo "[wrapper] TZ=$TZ NODE_OPTIONS=$NODE_OPTIONS" >&2
+
+exec "$@"

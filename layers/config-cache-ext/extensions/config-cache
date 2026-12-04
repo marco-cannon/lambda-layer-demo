@@ -1,0 +1,3 @@
+#!/bin/bash
+# Lambda starts every executable in /opt/extensions as a separate process.
+exec /var/lang/bin/node /opt/config-cache-ext/index.js

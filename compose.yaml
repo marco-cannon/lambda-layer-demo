@@ -1,0 +1,39 @@
+name: lambda-layers-demo   # fixed project name, so renaming the folder does not create a second set of containers
+
+# Each service = one Lambda function with its own list of layers.
+services:
+  hello:                    # function + shared layer
+    build: { context: ., args: { FUNCTION: hello, LAYERS: "common-utils" } }
+    ports: ["9001:8080"]
+
+  report:                   # a second function reusing the same layer
+    build: { context: ., args: { FUNCTION: report, LAYERS: "common-utils" } }
+    ports: ["9002:8080"]
+
+  hello-patched:            # same code, extra layer on top: order matters
+    build: { context: ., args: { FUNCTION: hello, LAYERS: "common-utils hotfix" } }
+    ports: ["9003:8080"]
+
+  hello-no-layer:           # same code, no layers: fails to find the module
+    build: { context: ., args: { FUNCTION: hello, LAYERS: "" } }
+    ports: ["9004:8080"]
+
+  hello-wrapped:            # same code as hello + an exec wrapper layer
+    build: { context: ., args: { FUNCTION: hello, LAYERS: "common-utils wrapper" } }
+    ports: ["9006:8080"]
+    environment:
+      AWS_LAMBDA_EXEC_WRAPPER: /opt/wrapper
+
+  settings:                 # function + an extension layer that caches config
+    build: { context: ., args: { FUNCTION: settings, LAYERS: "config-cache-ext" } }
+    ports: ["9005:8080"]
+    environment:
+      CONFIG_STORE_URL: http://config-store:4000
+      CONFIG_TTL_SECONDS: "30"
+    depends_on: [config-store]
+
+  config-store:             # stand-in for SSM Parameter Store (slow on purpose)
+    image: node:22-alpine
+    command: node /app/store.js
+    volumes: ["./config-store:/app:ro"]
+    ports: ["9010:4000"]

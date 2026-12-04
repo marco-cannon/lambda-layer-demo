@@ -1,0 +1,8 @@
+{
+  "name": "lambda-layers-demo",
+  "private": true,
+  "description": "Local AWS Lambda Layers demo",
+  "scripts": {
+    "live": "node server/server.js --open"
+  }
+}

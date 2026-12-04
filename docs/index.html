@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lambda Layers Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer shown to engineers on a shared screen
+   IDEA a precision instrument panel: pick a function, watch its layers drop into /opt
+   PICTURE the live mechanism: layer zips -> merged /opt -> /var/task require via NODE_PATH
+   COLOUR aluminium ground, black ink, orange pointer for what changes, red for failure
+   TYPE Geist 600 + Geist, Geist Mono for paths and code
+   LAYOUT title + function picker across the top, diagram full width, invoke/response beneath; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f8f8f9,#1d1e21);--ink:light-dark(#0b0b0c,#ececee);--mute:light-dark(#585b63,#9c9ea6);--line:light-dark(#c4c6cc,#393b41);--acc:light-dark(#e84700,#ff6a26);--accT:color-mix(in srgb,var(--acc) 15%,transparent);--bad:light-dark(#c8102e,#ff5d70);--l1:light-dark(#2b2d33,#c9cbd1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+code,pre,.mono{font-family:"Geist Mono",ui-monospace,Menlo,monospace}
+code{font-size:.92em;overflow-wrap:anywhere}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;font-weight:650}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 8px;font-weight:650;text-wrap:balance}
+h3{font-size:17px;margin:0 0 4px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:17px;color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:20px}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px}
+.tab{appearance:none;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:8px 12px;border-radius:8px;cursor:pointer;min-height:44px;line-height:1.25}
+.tab b{display:block;font-family:"Geist Mono",monospace;font-weight:600;font-size:14px;white-space:nowrap}
+.tab span{font-size:13px;color:var(--mute)}
+.tab:hover{background:var(--accT)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tab[aria-selected=true] span{color:inherit;opacity:.75}
+.tab:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fig{position:relative;min-height:200px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:none}
+svg text{font:12.5px "Geist Mono",monospace;fill:var(--ink)}
+svg .h{font:600 13px Geist,sans-serif}
+svg .sm{font-size:12px;fill:var(--mute)}
+svg .lbl{paint-order:stroke;stroke:var(--panel);stroke-width:5px;font:600 12px Geist,sans-serif}
+svg .box{fill:var(--bg);stroke:var(--line)}
+svg .cont{fill:none;stroke:var(--mute);stroke-dasharray:5 4}
+svg .shadow{fill:var(--line);opacity:.7}
+svg .sheet{fill:var(--panel);stroke-width:1.5}
+svg .s-common-utils,svg .s-wrapper,svg .s-config-cache-ext{stroke:var(--l1)}svg .s-hotfix{stroke:var(--acc)}
+svg text.t-common-utils{fill:var(--mute)}svg text.t-hotfix{fill:var(--acc);font-weight:600}
+svg .hi{fill:var(--accT)}
+svg .rule{stroke:var(--line)}
+svg .arr{stroke:var(--ink);stroke-width:1.6;fill:none}
+svg .arr.bad{stroke:var(--bad);stroke-dasharray:5 4}
+svg .mk{fill:var(--ink)}svg .mk-bad{fill:var(--bad)}
+svg text.bad{fill:var(--bad);font-weight:600}
+svg .empty{fill:none;stroke:var(--bad);stroke-dasharray:4 4}
+.drop{animation:drop .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-18px)}}
+@media(prefers-reduced-motion:reduce){.drop{animation:none}}
+.io{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h3 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
+pre{overflow-x:auto;margin:0;font-size:13px;line-height:1.5;background:var(--bg);border-radius:8px;padding:12px 14px}
+pre.bad{color:var(--bad)}
+.cmd{display:flex;gap:8px;align-items:stretch;margin:8px 0}
+.cmd pre{flex:1}
+.copy{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 13px Geist,sans-serif;border-radius:8px;padding:0 12px;min-height:44px;cursor:pointer;flex:none}
+.copy:hover{border-color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.alt{background:var(--panel);border-block:1px solid var(--line)}
+.alt .card,.alt pre{background:var(--bg)}
+.pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:22px 0 8px}
+.st{flex:1 1 130px;background:var(--bg);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px}
+.st b{display:block;font-family:"Geist Mono",monospace;font-size:14px}
+.st span{font-size:13px;color:var(--mute)}
+.st.acc{border-color:var(--acc);background:var(--accT)}
+.go{flex:0 1 120px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4px 6px;font-size:13px;text-align:center;color:var(--mute);line-height:1.3}
+.go:after{content:"";display:block;width:100%;min-width:28px;height:2px;background:var(--ink);margin-top:6px;clip-path:none}
+.go i{font-style:normal;font-family:"Geist Mono",monospace;color:var(--ink);font-size:12px}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.step{display:grid;grid-template-columns:3.2rem minmax(0,1fr) minmax(0,1fr);gap:6px 20px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.step .n{font-size:34px;font-weight:650;line-height:1;color:var(--acc);font-variant-numeric:tabular-nums}
+.step p{font-size:15px;margin:0}
+.step .act{display:flex;flex-direction:column;gap:6px}
+.show{align-self:flex-start;appearance:none;border:0;background:none;color:var(--acc);font:600 14px Geist,sans-serif;padding:8px 0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px}
+tr:last-child td{border-bottom:0}
+ul.plain{margin:0;padding-left:18px}
+ul.plain li{margin-bottom:8px}
+footer{font-size:14px;color:var(--mute)}
+.live{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}
+.live label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.live input{flex:1;font:15px "Geist Mono",monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px;width:100%}
+.live input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.run{appearance:none;border:0;background:var(--acc);color:#fff;font:600 14px Geist,sans-serif;border-radius:8px;padding:0 16px;min-height:44px;cursor:pointer;flex:none}
+.run:disabled{opacity:.6;cursor:progress}
+.ghost{appearance:none;border:1px solid var(--line);background:none;color:var(--ink);font:500 13px Geist,sans-serif;border-radius:8px;padding:0 12px;min-height:44px;cursor:pointer;flex:none}
+.status{display:flex;gap:8px;align-items:baseline;font-size:14px;margin:4px 0 0;max-width:none}
+.status:before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#1f9d55;transform:translateY(1px)}
+.status.busy:before{background:var(--acc);animation:pulse 1s ease-in-out infinite}
+.status.bad{color:var(--bad)}.status.bad:before{background:var(--bad)}
+@keyframes pulse{50%{opacity:.25}}
+.tab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:middle;animation:pulse 1s ease-in-out infinite}
+pre.flash{animation:flash 1.2s ease-out}
+@keyframes flash{from{box-shadow:0 0 0 2px var(--acc)}}
+@media(prefers-reduced-motion:reduce){.status.busy:before,.tab .dot,pre.flash{animation:none}}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+@media(max-width:700px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.io{grid-template-columns:1fr}.step{grid-template-columns:2.4rem minmax(0,1fr)}.step .act{grid-column:2}.go{flex-basis:100%;flex-direction:row;gap:8px;padding:8px 0}.go:after{width:2px;min-width:2px;height:18px;order:-1;margin:0 8px 0 18px}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 8px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 10px}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute)}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:12px">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Lambda Layers, running locally</h1>
+    <p class="lede">A layer is a zip that Lambda unzips into <code>/opt</code>. Your function finds it through <code>NODE_PATH</code>. Pick a function to see what its container gets.</p>
+   </div>
+   <div class="tabs" role="tablist" aria-label="Demo function" id="tabs"></div>
+  </div>
+  <figure>
+   <div class="fig" id="fig"><svg id="dia" role="img" aria-label="Layer zips are extracted in order into /opt inside the Lambda container; the function in /var/task requires modules from /opt through NODE_PATH."></svg></div>
+   <figcaption id="cap"></figcaption>
+  </figure>
+  <div class="io">
+   <div class="card">
+    <h3>Invoke <small id="port"></small></h3>
+    <div class="live" id="live" hidden>
+     <p class="status" id="status">Connecting to the local server…</p>
+     <label for="payload" style="margin-top:12px">Event payload</label>
+     <div class="cmd" style="margin-top:0"><input id="payload" spellcheck="false" autocomplete="off"><button class="run" id="run">Run live</button><button class="ghost" id="rebuild">Rebuild all</button></div>
+    </div>
+    <div class="cmd"><pre id="cmd"></pre><button class="copy" data-copy="cmd">Copy</button></div>
+    <p class="note">Same request with curl:</p>
+    <pre id="curl" style="margin-top:6px"></pre>
+   </div>
+   <div class="card">
+    <h3>Response</h3>
+    <pre id="out"></pre>
+    <p class="note" id="outnote"></p>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2>One Dockerfile does what Lambda does</h2>
+  <p>Each layer is built into the zip you would upload to AWS, then unzipped into <code>/opt</code> in the order given by <code>LAYERS</code>, on top of the official Lambda Node image.</p>
+  <div class="pipe">
+   <div class="st"><b>layers/</b><span>source folders</span></div>
+   <div class="go"><span>npm install, zip</span><i>stage layers</i></div>
+   <div class="st"><b>dist/*.zip</b><span>what you'd upload</span></div>
+   <div class="go"><span>unzip -o, in order</span><i>stage opt</i></div>
+   <div class="st acc"><b>/opt</b><span>merged layer files</span></div>
+   <div class="go"><span>COPY + function code</span><i>final stage</i></div>
+   <div class="st"><b>lambda/nodejs:22</b><span>/opt + /var/task</span></div>
+   <div class="go"><span>curl</span><i>:9001 to :9004</i></div>
+   <div class="st"><b>Invoke</b><span>Runtime Interface Emulator</span></div>
+  </div>
+  <p class="note">Each service in <code>compose.yaml</code> is one function: a <code>FUNCTION</code> folder plus a <code>LAYERS</code> list, for example <code>LAYERS: "common-utils hotfix"</code>.</p>
+ </div>
+</section>
+
+<section class="band" id="run">
+ <div class="wrap">
+  <h2>Run-sheet: twelve steps, about fifteen minutes</h2>
+  <p>Run everything from <code>lambda-layers-demo/</code>. Steps 3 to 8 match the functions in the diagram above. With the live server running, every step can also be done from this page.</p>
+  <ol class="steps" id="steps"></ol>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap two">
+  <div>
+   <h2>Each local piece has a real AWS equivalent</h2>
+   <table class="stack">
+    <thead><tr><th>In this demo</th><th>In AWS</th></tr></thead>
+    <tbody>
+     <tr><td><code>dist/common-utils.zip</code></td><td><code>aws lambda publish-layer-version</code> creates an immutable, numbered version with its own ARN</td></tr>
+     <tr><td><code>LAYERS: "common-utils hotfix"</code></td><td><code>Layers: [arn…:common-utils:3, arn…:hotfix:1]</code> on the function, up to 5 layers</td></tr>
+     <tr><td><code>unzip</code> into <code>/opt</code> in the Dockerfile</td><td>Lambda extracts the layers when the execution environment starts</td></tr>
+     <tr><td>Containers on ports 9001 to 9004</td><td>Four functions sharing one published layer</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <div>
+   <h2>Not shown locally</h2>
+   <ul class="plain">
+    <li>Publishing and versioning layers. Updating a layer means publishing a new version, then pointing functions at it.</li>
+    <li>Sharing layers with other accounts, and the layer permissions behind that.</li>
+    <li>Limits: 5 layers per function, and 250 MB unzipped for function plus layers. Local tools don't enforce them.</li>
+    <li>Using public layers by ARN, such as Powertools for AWS Lambda.</li>
+   </ul>
+   <p class="note">The functions use <code>require()</code>. In Node, ES module <code>import</code> doesn't search <code>NODE_PATH</code>, so check how your runtime version handles imports from layers before relying on it.</p>
+  </div>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap">Demo source: <code>lambda-layers-demo/</code>, with a Dockerfile, <code>compose.yaml</code>, <code>demo.sh</code> and a README.</div></footer>
+
+<script>
+{
+const LAY={
+ 'common-utils':{zip:'common-utils.zip',files:[['nodejs/node_modules/',0],['dayjs/  (npm)',1],['common-utils/index.js',1],['common-utils/package.json',1],['common-utils/greeting.js',1]]},
+ hotfix:{zip:'hotfix.zip',files:[['nodejs/node_modules/',0],['common-utils/greeting.js',1]]},
+ wrapper:{zip:'wrapper.zip',files:[['wrapper  (executable)',0]]},
+ 'config-cache-ext':{zip:'config-cache-ext.zip',files:[['extensions/',0],['config-cache  (executable)',1],['config-cache-ext/',0],['index.js',1]]}
+};
+const OPT=[
+ {p:'nodejs/node_modules/',d:0,by:['common-utils','hotfix'],dir:1},
+ {p:'dayjs/',d:1,by:['common-utils']},
+ {p:'common-utils/',d:1,by:['common-utils','hotfix'],dir:1},
+ {p:'index.js',d:2,by:['common-utils']},
+ {p:'package.json',d:2,by:['common-utils']},
+ {p:'greeting.js',d:2,by:['common-utils','hotfix'],key:1},
+ {p:'wrapper',d:0,by:['wrapper']},
+ {p:'extensions/',d:0,by:['config-cache-ext'],dir:1},
+ {p:'config-cache',d:1,by:['config-cache-ext']},
+ {p:'config-cache-ext/',d:0,by:['config-cache-ext'],dir:1},
+ {p:'index.js',d:1,by:['config-cache-ext']}
+];
+const helloOut=msg=>({message:msg,at:'2026-12-04 06:21:53',layer:{module:'common-utils',version:'1.0.0',greetingLoadedFrom:'/opt/nodejs/node_modules/common-utils/greeting.js'}});
+const SVC={
+ hello:{port:9001,fn:'hello',layers:['common-utils'],cmd:'./demo.sh hello',payload:'{"name":"team"}',req:[["require('common-utils')",1]],
+  cap:'The function folder is 4 KB with no node_modules. Both common-utils and dayjs come from the layer in /opt.',out:helloOut('Hello from common-utils v1, team!')},
+ report:{port:9002,fn:'report',layers:['common-utils'],cmd:'./demo.sh report',payload:'{}',req:[["require('dayjs')",1],["require('common-utils')",1]],
+  cap:'A second function reuses the same layer. NODE_PATH includes /opt/nodejs/node_modules, which is why the zip needs that folder structure.',
+  out:{daysUntilNewYear:27,generatedAt:'2026-12-04 06:22:01',resolvedFrom:{dayjs:'/opt/nodejs/node_modules/dayjs/dayjs.min.js','common-utils':'/opt/nodejs/node_modules/common-utils/index.js'},modulesInOpt:['.package-lock.json','common-utils','dayjs'],NODE_PATH:'/opt/nodejs/node22/node_modules:/opt/nodejs/node_modules:/var/runtime/node_modules:/var/runtime:/var/task'}},
+ 'hello-patched':{port:9003,fn:'hello',layers:['common-utils','hotfix'],cmd:'./demo.sh patched',payload:'{"name":"team"}',req:[["require('common-utils')",1]],
+  cap:'Same code, one more layer. hotfix.zip holds a single file at the same path, so it replaces greeting.js. Layers merge file by file; folders are not replaced whole.',out:helloOut('Hello from the HOTFIX layer, team!')},
+ 'hello-wrapped':{port:9006,fn:'hello',layers:['common-utils','wrapper'],cmd:'./demo.sh wrapped',payload:'{"name":"team"}',req:[["require('common-utils')",1]],
+  cap:'Same hello code, plus a wrapper layer and the setting AWS_LAMBDA_EXEC_WRAPPER=/opt/wrapper. Lambda runs the script instead of Node; it sets TZ=Europe/Paris (a reserved variable you cannot set in the function config) and adds NODE_OPTIONS, then starts Node. The "at" time is now Paris time instead of UTC.',
+  out:{message:'Hello from common-utils v1, team!',at:'2026-12-04 09:18:24',layer:{module:'common-utils',version:'1.0.0',greetingLoadedFrom:'/opt/nodejs/node_modules/common-utils/greeting.js'}}},
+ settings:{port:9005,fn:'settings',layers:['config-cache-ext'],cmd:'./demo.sh settings',payload:'{}',req:[["fetch('localhost:2773')",1]],via:'HTTP :2773',
+  cap:'An extension layer. Lambda starts every file in /opt/extensions as its own process. This one caches config in memory: the first call goes to the slow config store (about 300 ms), later calls are answered from the cache in 1 to 2 ms until the 30 s TTL expires. The cache lives only in this execution environment.',
+  out:{tookMs:2,featureFlags:{name:'feature-flags',value:{newCheckout:false,darkMode:true},source:'cache',ageSeconds:0},dbUrl:{name:'db-url',value:'postgres://app@db.internal:5432/orders',source:'cache',ageSeconds:0}}},
+ 'hello-no-layer':{port:9004,fn:'hello',layers:[],cmd:'./demo.sh nolayer',payload:'{"name":"team"}',req:[["require('common-utils')",0]],
+  cap:'Same code with no layers attached. /opt is empty, so require fails while the function loads.',
+  out:{errorType:'Runtime.ImportModuleError',errorMessage:"Error: Cannot find module 'common-utils'\nRequire stack:\n- /var/task/index.js\n- /var/runtime/index.mjs",trace:['Runtime.ImportModuleError: Error: Cannot find module \'common-utils\'','…']}}
+};
+const STEPS=[
+ {c:'npm run live',t:'Before the meeting: start the live server',p:'Start Docker Desktop first. This builds and starts the four containers on ports 9001 to 9004, opens this page on localhost:8080 and watches functions/ and layers/. Opening the VS Code workspace starts it too.'},
+ {c:'./demo.sh zips',t:'A layer is just a zip',p:'Exports the layers to dist/. common-utils.zip is 378 KB because it includes dayjs; hotfix.zip is 895 bytes. Both put everything under nodejs/node_modules/. Each function folder is 4 KB.'},
+ {c:'./demo.sh hello',t:'A function using the shared layer',s:'hello',p:'Returns "Hello from common-utils v1". Point at greetingLoadedFrom: the code ran from /opt, not from the function.'},
+ {c:'./demo.sh report',t:'Same layer, second function',s:'report',p:'Show resolvedFrom and NODE_PATH: Node searches /opt/nodejs/node_modules, and that is the only reason the layer is found.'},
+ {c:'./demo.sh patched',t:'Order matters',s:'hello-patched',p:'Same code with common-utils then hotfix. The later layer overwrites one file and the greeting changes. Swap the order and v1 would win.'},
+ {c:'./demo.sh nolayer',t:'No layer, no module',s:'hello-no-layer',p:'Runtime.ImportModuleError: the function code alone is incomplete. This is also the error you get when the zip has the wrong folder structure.'},
+ {c:'./demo.sh settings',t:'An extension: config caching',s:'settings',p:'Run it twice. The first call fetches from the slow config store (about 350 ms); the second is answered by the extension from memory in 1 to 2 ms (source: cache). ./demo.sh store shows how few times the store was called.'},
+ {c:'config-store/params.json',t:'Cache trade-off: stale values',s:'settings',p:'Set newCheckout to true and save, then Run live: still false, from the cache. After the 30 s TTL expires the next call fetches the new value. Same trade-off as AWS\'s Parameters and Secrets extension.'},
+ {c:'./demo.sh wrapped',t:'A wrapper script: change startup, not code',s:'hello-wrapped',p:'Same hello code, with AWS_LAMBDA_EXEC_WRAPPER=/opt/wrapper. The "at" time is Paris time instead of UTC, because the wrapper set TZ before Node started. The script also prints the full runtime command it received. Tools such as OpenTelemetry and Datadog use this to load their agents.'},
+ {c:'layers/common-utils/lib/greeting.js',t:'Live edit: change one layer, every user updates',p:'Change the text to v2 and save. The server rebuilds only hello, report and hello-patched, the three containers using that layer, then re-runs the selected function. hello now says v2; hello-patched still says HOTFIX because its later layer wins. Change it back afterwards.'},
+ {c:'./demo.sh opt',t:'Look inside the container',p:'Lists /opt in hello-patched: one merged tree. Nothing shows which layer each file came from. In VS Code, the merged-opt folder holds the same tree for each container, refreshed after every rebuild.'},
+ {c:'./demo.sh down',t:'Clean up',p:'Stops and removes the containers.'}
+];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const s=$('dia'),fig=$('fig');
+let cur='hello',anim=true,live=false;
+const busy=new Set();
+const CAPTURED='Captured from a real run on 4 December 2026. Timestamps are UTC, the Lambda default. Run npm run live in lambda-layers-demo/ for live responses.';
+
+const draw=()=>{
+ const W=fig.clientWidth,v=SVC[cur],L=v.layers,pad=16,lh=19,wide=W>=860;
+ const sheetH=k=>40+LAY[k].files.length*lh+6;
+ const rows=OPT.filter(r=>r.by.some(b=>L.includes(b))).map(r=>({...r,owner:[...L].reverse().find(b=>r.by.includes(b))}));
+ const optH=40+Math.max(rows.length,1)*lh+10, fnH=40+(v.req.length+1)*lh+10;
+ let sheets=[],empty,cont,opt,fn,unzip,req,H,colTitle;
+ if(wide){
+  const av=W-2*pad,lw=av*.3,gap=Math.max(56,av*.06),cw=av-lw-gap,cx=pad+lw+gap,gi=104,inner=cw-32,ow=(inner-gi)*.56;
+  colTitle={x:pad,y:pad+13};
+  let y=pad+28;
+  sheets=L.map(k=>{const b={x:pad,y,w:lw-6,h:sheetH(k)};y+=b.h+14;return b});
+  empty={x:pad,y:pad+28,w:lw-6,h:84};
+  const colEnd=L.length?y-14:empty.y+empty.h;
+  opt={x:cx+16,y:pad+44,w:ow,h:optH};
+  fn={x:opt.x+ow+gi,y:pad+44,w:inner-gi-ow,h:fnH};
+  H=Math.max(colEnd,opt.y+Math.max(optH,fnH)+16)+pad;
+  cont={x:cx,y:pad,w:cw,h:H-2*pad};
+  unzip={x1:pad+lw+2,y1:opt.y+56,x2:opt.x-2,y2:opt.y+56,lx:(pad+lw+opt.x)/2,ly:opt.y+46,anchor:'middle'};
+  req={x1:fn.x-2,y1:fn.y+40+lh*1.5-4,x2:opt.x+opt.w+2,y2:opt.y+40+lh*.5-4,lx:(fn.x+opt.x+opt.w)/2,ly:Math.min(fn.y+40+lh*1.5,opt.y+40+lh*.5)-16,anchor:'middle'};
+ }else{
+  const w=W-2*pad;
+  colTitle={x:pad,y:pad+13};
+  let y=pad+28;
+  sheets=L.map(k=>{const b={x:pad,y,w:w-6,h:sheetH(k)};y+=b.h+12;return b});
+  empty={x:pad,y:pad+28,w:w-6,h:60};
+  const top=(L.length?y-12:empty.y+empty.h);
+  cont={x:pad,y:top+52,w};
+  opt={x:pad+14,y:cont.y+44,w:w-28,h:optH};
+  fn={x:pad+14,y:opt.y+optH+64,w:w-28,h:fnH};
+  cont.h=fn.y+fnH+14-cont.y;
+  H=cont.y+cont.h+pad;
+  const mx=W/2;
+  unzip={x1:mx,y1:top+6,x2:mx,y2:cont.y-4,lx:mx+12,ly:top+32,anchor:'start'};
+  req={x1:mx,y1:fn.y-4,x2:mx,y2:opt.y+opt.h+4,lx:mx+12,ly:opt.y+opt.h+36,anchor:'start'};
+ }
+ if(fig.style.height!==H+'px')fig.style.height=H+'px';
+ const ok=v.req.every(r=>r[1]);
+ const o=[];
+ o.push(`<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker><marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mk-bad" d="M0 0L10 5L0 10z"/></marker></defs>`);
+ o.push(`<text class="h" x="${colTitle.x}" y="${colTitle.y}">Layers attached, in order</text>`);
+ if(!L.length){
+  o.push(`<rect class="empty" x="${empty.x}" y="${empty.y}" width="${empty.w}" height="${empty.h}" rx="8"/><text class="bad" x="${empty.x+14}" y="${empty.y+empty.h/2+4}">No layers attached</text>`);
+ }
+ L.forEach((k,i)=>{
+  const b=sheets[i],d=LAY[k];
+  o.push(`<g class="${anim?'drop':''}" style="animation-delay:${i*140}ms"><rect class="shadow" x="${b.x+5}" y="${b.y+5}" width="${b.w}" height="${b.h}" rx="8"/><rect class="sheet s-${k}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8"/>`);
+  o.push(`<text class="h" x="${b.x+12}" y="${b.y+21}">${esc(d.zip)}</text><text class="sm" x="${b.x+b.w-12}" y="${b.y+21}" text-anchor="end">layer ${i+1}</text><line class="rule" x1="${b.x}" x2="${b.x+b.w}" y1="${b.y+31}" y2="${b.y+31}"/>`);
+  d.files.forEach((f,j)=>o.push(`<text x="${b.x+12+f[1]*14}" y="${b.y+40+j*lh+9}" ${f[0].includes('greeting')&&k==='hotfix'?'class="t-hotfix"':''}>${esc(f[0])}</text>`));
+  o.push(`</g>`);
+ });
+ o.push(`<rect class="cont" x="${cont.x}" y="${cont.y}" width="${cont.w}" height="${cont.h}" rx="12"/><text class="h" x="${cont.x+14}" y="${cont.y+24}">Lambda container (nodejs:22)</text><text class="sm" x="${cont.x+cont.w-14}" y="${cont.y+24}" text-anchor="end">:${v.port}</text>`);
+ const box=(b,t,sub)=>`<rect class="box" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8"/><text class="h" x="${b.x+12}" y="${b.y+21}">${t}</text><text class="sm" x="${b.x+b.w-12}" y="${b.y+21}" text-anchor="end">${sub}</text><line class="rule" x1="${b.x}" x2="${b.x+b.w}" y1="${b.y+31}" y2="${b.y+31}"/>`;
+ o.push(box(opt,'/opt','merged'));
+ const ry=j=>opt.y+40+j*lh+9;
+ if(!rows.length){o.push(`<text class="bad" x="${opt.x+12}" y="${ry(0)}">(empty)</text>`)}
+ else{
+  rows.forEach((r,j)=>{
+   const y=ry(j),hot=r.key&&r.owner==='hotfix';
+   if(hot)o.push(`<rect class="hi" x="${opt.x+4}" y="${y-13}" width="${opt.w-8}" height="${lh}" rx="4"/>`);
+   o.push(`<text x="${opt.x+12+r.d*14}" y="${y}" ${hot?'class="t-hotfix"':''}>${esc(r.p)}</text>`);
+   if(!r.dir)o.push(`<text class="sm t-${r.owner}" x="${opt.x+opt.w-12}" y="${y}" text-anchor="end">${esc(r.owner)}</text>`);
+  });
+ }
+ o.push(box(fn,'/var/task',esc(v.fn)));
+ o.push(`<text x="${fn.x+12}" y="${fn.y+49}">index.js</text>`);
+ v.req.forEach((r,j)=>o.push(`<text x="${fn.x+26}" y="${fn.y+49+(j+1)*lh}" ${r[1]?'':'class="bad"'}>${esc(r[0])}</text>`));
+ if(L.length)o.push(`<line class="arr" x1="${unzip.x1}" y1="${unzip.y1}" x2="${unzip.x2}" y2="${unzip.y2}" marker-end="url(#m)"/><text class="lbl" x="${unzip.lx}" y="${unzip.ly}" text-anchor="${unzip.anchor}">unzip</text>`);
+ o.push(`<line class="arr ${ok?'':'bad'}" x1="${req.x1}" y1="${req.y1}" x2="${req.x2}" y2="${req.y2}" marker-end="url(#${ok?'m':'mb'})"/><text class="lbl ${ok?'':'bad'}" x="${req.lx}" y="${req.ly}" text-anchor="${req.anchor}">${ok?(v.via||'NODE_PATH'):'not found'}</text>`);
+ s.innerHTML=o.join('');
+ anim=false;
+};
+
+const renderTabs=()=>{
+ $('tabs').innerHTML=Object.entries(SVC).map(([k,x])=>`<button class="tab" role="tab" id="tab-${k}" aria-selected="${k===cur}" data-k="${k}"><b>${k}${busy.has(k)?'<i class="dot" aria-label="rebuilding"></i>':''}</b><span>${x.layers.length?x.layers.join(' + '):'no layers'}</span></button>`).join('');
+};
+const showOut=(text,bad,note)=>{const o=$('out');o.textContent=text;o.className=bad?'bad':'';if(live){void o.offsetWidth;o.classList.add('flash')}$('outnote').textContent=note};
+const setStatus=(t,cls)=>{const e=$('status');e.textContent=t;e.className='status'+(cls?' '+cls:'')};
+const runLive=async why=>{
+ if(!live)return;
+ const k=cur,body=$('payload').value.trim()||'{}';
+ try{JSON.parse(body)}catch(e){showOut('The event payload is not valid JSON.',true,'Nothing was sent.');return}
+ $('run').disabled=true;
+ try{
+  const r=await fetch('/api/invoke/'+encodeURIComponent(k),{method:'POST',headers:{'content-type':'application/json'},body});
+  const j=await r.json();
+  if(k!==cur)return;
+  if(!j.ok){showOut(j.error,true,'The request did not reach the function.');return}
+  let val=j.body;try{val=JSON.parse(j.body)}catch(e){}
+  const txt=typeof val==='string'?val:JSON.stringify(val,null,2);
+  showOut(txt,!!(val&&val.errorType),`Live response from localhost:${SVC[k].port} in ${j.ms} ms at ${new Date().toLocaleTimeString()}${why?', '+why:''}.`);
+ }catch(e){showOut('Could not reach the local server. Is npm run live still running?',true,'')}
+ finally{$('run').disabled=false}
+};
+const what=e=>e.files&&e.files.length?e.files.join(', '):(e.reason||'a change');
+const onEvent=e=>{
+ if(e.type==='hello'){
+  if(e.building){e.services.forEach(x=>busy.add(x));setStatus(`Rebuilding ${e.services.join(', ')} after ${what(e)}…`,'busy')}
+  else setStatus('Live. Watching functions/ and layers/; saving a file rebuilds the containers that use it.');
+ }else if(e.type==='building'){
+  e.services.forEach(x=>busy.add(x));
+  setStatus(`${what(e)}: rebuilding ${e.services.join(', ')}…`,'busy');
+ }else if(e.type==='built'){
+  busy.clear();
+  setStatus(`Rebuilt ${e.services.join(', ')} in ${(e.ms/1000).toFixed(1)} s after ${what(e)}.`);
+  if(e.services.includes(cur))runLive('after the rebuild');
+ }else if(e.type==='error'){
+  busy.clear();
+  setStatus(`Build failed for ${e.services.join(', ')}. See the server terminal. ${e.message.split('\n').pop()}`,'bad');
+ }
+ renderTabs();
+};
+const render=()=>{
+ const v=SVC[cur];
+ renderTabs();
+ $('cap').textContent=v.cap;
+ $('port').textContent='localhost:'+v.port;
+ $('cmd').textContent=v.cmd;
+ $('curl').textContent=`curl -XPOST localhost:${v.port}/2015-03-31/functions/function/invocations \\\n  -d '${v.payload}'`;
+ $('payload').value=v.payload;
+ if(live){showOut('Invoking…',false,'');runLive()}
+ else showOut(JSON.stringify(v.out,null,2),!!v.out.errorType,CAPTURED);
+ anim=true;draw();
+};
+const pick=k=>{if(!SVC[k])return;cur=k;render();try{history.replaceState(null,'','#'+k)}catch(e){}};
+
+$('steps').innerHTML=STEPS.map((x,i)=>`<li class="step"><div class="n">${i+1}</div><div><h3>${esc(x.t)}</h3><p>${esc(x.p)}</p></div><div class="act"><div class="cmd"><pre id="st${i}">${esc(x.c)}</pre><button class="copy" data-copy="st${i}">Copy</button></div>${x.s?`<button class="show" data-show="${x.s}">Show in diagram</button>`:''}</div></li>`).join('');
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('.tab');if(t){pick(t.dataset.k);return}
+ const sh=e.target.closest('.show');if(sh){pick(sh.dataset.show);window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
+ const c=e.target.closest('.copy');
+ if(c){const txt=$(c.dataset.copy).textContent;Promise.resolve().then(()=>navigator.clipboard.writeText(txt)).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy',1400)}).catch(()=>{c.textContent='Select text';setTimeout(()=>c.textContent='Copy',1600)})}
+});
+$('tabs').addEventListener('keydown',e=>{
+ if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+ const ks=Object.keys(SVC),i=ks.indexOf(cur),n=ks[(i+(e.key==='ArrowRight'?1:ks.length-1))%ks.length];
+ pick(n);$('tab-'+n).focus();
+});
+$('run').addEventListener('click',()=>runLive());
+$('payload').addEventListener('keydown',e=>{if(e.key==='Enter')runLive()});
+$('rebuild').addEventListener('click',()=>{fetch('/api/rebuild',{method:'POST'}).catch(()=>{})});
+const goLive=sv=>{
+ live=true;
+ for(const [k,x] of Object.entries(sv))if(SVC[k]&&x.port)SVC[k].port=x.port;
+ $('live').hidden=false;
+ const es=new EventSource('/api/events');
+ es.onmessage=m=>{try{onEvent(JSON.parse(m.data))}catch(err){}};
+ es.onerror=()=>setStatus('Lost the connection to the local server. Retrying…','bad');
+ render();
+};
+if(location.protocol.startsWith('http')&&!/claude\.ai$/.test(location.hostname)){
+ fetch('/api/services').then(r=>r.ok&&(r.headers.get('content-type')||'').includes('json')?r.json():Promise.reject()).then(goLive).catch(()=>{});
+}
+const fromHash=()=>{const h=location.hash.slice(1);if(SVC[h]&&h!==cur){cur=h;render()}};
+window.addEventListener('hashchange',fromHash);
+const initial=location.hash.slice(1);if(SVC[initial])cur=initial;
+render();
+let lastW=0;
+const ro=new ResizeObserver(()=>{const w=fig.clientWidth;if(w!==lastW){lastW=w;draw()}});
+ro.observe(fig);
+}
+</script>
+</body>
+</html>

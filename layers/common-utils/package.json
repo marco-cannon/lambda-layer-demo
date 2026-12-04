@@ -1,0 +1,8 @@
+{
+  "name": "common-utils-layer",
+  "private": true,
+  "description": "Third-party dependencies shipped inside the common-utils layer",
+  "dependencies": {
+    "dayjs": "^1.11.13"
+  }
+}
